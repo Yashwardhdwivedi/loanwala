@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoanWala Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #080c14;
+  --sidebar: #0d1220;
+  --card: #111827;
+  --card2: #141e30;
+  --border: #1a2540;
+  --accent: #00d4a8;
+  --accent2: #4f9bff;
+  --warn: #ffb830;
+  --danger: #ff5e5e;
+  --text: #e2e8f4;
+  --muted: #6b7fa0;
+  --radius: 14px;
+  --sidebar-w: 240px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Noto Sans',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 50;
+  transition: transform 0.3s;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.4rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo span { -webkit-text-fill-color: var(--warn); color: var(--warn); }
+.nav-section { padding: 16px 12px 6px; font-size: 0.68rem; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; margin: 2px 8px;
+  border-radius: 10px; cursor: pointer;
+  color: var(--muted); font-size: 0.88rem;
+  transition: all 0.18s;
+}
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active { background: rgba(0,212,168,0.12); color: var(--accent); font-weight: 600; }
+.nav-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* MAIN */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* TOPBAR */
+.topbar {
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.topbar-title { font-family: 'Baloo 2', cursive; font-size: 1.2rem; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.date-range {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  font-family: 'Noto Sans', sans-serif;
+}
+.btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Baloo 2', cursive;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { box-shadow: 0 4px 16px rgba(0,212,168,0.3); transform: translateY(-1px); }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: rgba(255,94,94,0.15); border: 1px solid rgba(255,94,94,0.3); color: var(--danger); }
+
+/* CONTENT */
+.content { padding: 28px; flex: 1; }
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; }
+
+/* STAT CARDS */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--c, var(--accent));
+}
+.stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-val { font-family: 'Baloo 2', cursive; font-size: 2rem; font-weight: 800; color: var(--c, var(--accent)); }
+.stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+.stat-sub .up { color: #48bb78; }
+.stat-sub .down { color: var(--danger); }
+.stat-icon { position: absolute; right: 16px; top: 16px; font-size: 1.5rem; opacity: 0.25; }
+
+/* CHARTS ROW */
+.charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.chart-title { font-family: 'Baloo 2', cursive; font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+.chart-title span { font-family: 'Noto Sans', sans-serif; font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+
+/* TABLE */
+.table-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.table-header {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+.table-header h3 { font-family: 'Baloo 2', cursive; font-size: 1rem; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 20px; text-align: left; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+td { padding: 13px 20px; font-size: 0.85rem; border-bottom: 1px solid rgba(26,37,64,0.6); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.app-pill { display: inline-flex; align-items: center; gap: 8px; }
+.app-dot { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+.bar-cell { display: flex; align-items: center; gap: 10px; }
+.mini-bar { flex: 1; max-width: 100px; height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.trend-up { color: #48bb78; font-size: 0.8rem; }
+.trend-down { color: var(--danger); font-size: 0.8rem; }
+
+/* BADGE */
+.badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 0.7rem; font-weight: 700; }
+.badge-active { background: rgba(0,212,168,0.12); color: var(--accent); border: 1px solid rgba(0,212,168,0.25); }
+.badge-paused { background: rgba(255,184,48,0.1); color: var(--warn); border: 1px solid rgba(255,184,48,0.25); }
+
+/* ===== MANAGE LINKS PAGE ===== */
+.links-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px,1fr)); gap: 16px; }
+.link-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: border-color 0.2s;
+}
+.link-card:hover { border-color: rgba(0,212,168,0.3); }
+.link-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.link-app-info { display: flex; align-items: center; gap: 12px; }
+.link-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.link-app-name { font-family: 'Baloo 2', cursive; font-weight: 700; font-size: 1rem; }
+.link-app-sub { font-size: 0.75rem; color: var(--muted); }
+.link-input-wrap { position: relative; margin-bottom: 12px; }
+.link-input-wrap label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; display: block; margin-bottom: 6px; }
+.link-input {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 40px 10px 12px;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-family: monospace;
+  transition: border-color 0.2s;
+  outline: none;
+}
+.link-input:focus { border-color: var(--accent); }
+.link-input::placeholder { color: var(--muted); font-family: 'Noto Sans', sans-serif; }
+.copy-btn {
+  position: absolute;
+  right: 8px; bottom: 8px;
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  font-size: 0.85rem;
+  transition: color 0.2s;
+}
+.copy-btn:hover { color: var(--accent); }
+.link-stats { display: flex; gap: 16px; margin-bottom: 14px; }
+.link-stat { text-align: center; }
+.link-stat-val { font-family: 'Baloo 2', cursive; font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+.link-stat-key { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+.link-actions { display: flex; gap: 8px; }
+.link-actions .btn { flex: 1; padding: 8px; font-size: 0.82rem; }
+.toggle-wrap { display: flex; align-items: center; gap: 8px; }
+.toggle { width: 36px; height: 20px; background: var(--border); border-radius: 100px; position: relative; cursor: pointer; transition: background 0.2s; }
+.toggle.on { background: var(--accent); }
+.toggle::after { content:''; position:absolute; width:14px; height:14px; border-radius:50%; background:#fff; top:3px; left:3px; transition:left 0.2s; }
+.toggle.on::after { left: 19px; }
+
+/* MODAL */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center; }
+.modal-overlay.open { display:flex; }
+.modal {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  width: 480px;
+  max-width: 95vw;
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from{transform:translateY(20px);opacity:0} to{transform:none;opacity:1} }
+.modal h2 { font-family: 'Baloo 2', cursive; font-size: 1.3rem; margin-bottom: 20px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; display: block; margin-bottom: 6px; }
+.form-control {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-family: 'Noto Sans', sans-serif;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-control:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: #1a2540;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  z-index: 999;
+  transform: translateY(80px);
+  transition: transform 0.3s;
+  pointer-events: none;
+}
+.toast.show { transform: none; }
+
+/* mobile list hidden by default */
+.mobile-list { display: none; }
+
+.click-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.click-item:last-child { border-bottom: none; }
+.click-time { font-size: 0.75rem; color: var(--muted); min-width: 80px; }
+.click-app { font-size: 0.85rem; font-weight: 600; flex: 1; }
+.click-device { font-size: 0.75rem; color: var(--muted); }
+.click-source { font-size: 0.72rem; background: rgba(79,155,255,0.1); color: var(--accent2); padding: 2px 8px; border-radius: 100px; border: 1px solid rgba(79,155,255,0.2); }
+
+/* SETTINGS PAGE */
+.settings-section { margin-bottom: 28px; }
+.settings-section h3 { font-family: 'Baloo 2', cursive; font-size: 1.05rem; margin-bottom: 14px; color: var(--text); }
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 8px;
+}
+.settings-row-info h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; }
+.settings-row-info p { font-size: 0.78rem; color: var(--muted); }
+
+/* ===== HAMBURGER BUTTON ===== */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 4px;
+  background: none;
+  border: none;
+}
+.hamburger span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: all 0.3s;
+}
+
+/* OVERLAY for mobile sidebar */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 49;
+}
+.sidebar-overlay.open { display: block; }
+
+/* BOTTOM NAV for mobile */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--sidebar);
+  border-top: 1px solid var(--border);
+  z-index: 60;
+  padding: 8px 0 env(safe-area-inset-bottom);
+}
+.bottom-nav-items {
+  display: flex;
+  justify-content: space-around;
+}
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+.bottom-nav-item .icon { font-size: 1.2rem; }
+.bottom-nav-item.active { color: var(--accent); }
+
+/* ===== TABLET (max 1024px) ===== */
+@media (max-width: 1024px) {
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .charts-row { grid-template-columns: 1fr; }
+}
+
+/* ===== MOBILE (max 768px) ===== */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+
+  /* sidebar slides in as drawer */
+  .sidebar {
+    width: 240px;
+    transform: translateX(-240px);
+    z-index: 50;
+    transition: transform 0.3s;
+  }
+  .sidebar.open { transform: translateX(0); }
+
+  .main { margin-left: 0; padding-bottom: 70px; }
+
+  .hamburger { display: flex; }
+
+  .topbar { padding: 12px 16px; gap: 10px; }
+  .topbar-right { gap: 8px; }
+  .topbar-right .date-range { display: none; }
+  .topbar-right .btn-primary { font-size: 0.78rem; padding: 7px 12px; }
+
+  .content { padding: 16px; }
+
+  .stats-row { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat-card { padding: 14px; }
+  .stat-val { font-size: 1.5rem; }
+  .stat-icon { display: none; }
+
+  .charts-row { grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+  .chart-card { padding: 14px; }
+
+  /* hide table on mobile, show simplified cards */
+  .table-card table { display: none; }
+  .table-card .mobile-list { display: block !important; }
+
+  .links-grid { grid-template-columns: 1fr; }
+
+  .modal { padding: 20px; }
+  .modal h2 { font-size: 1.1rem; }
+
+  /* bottom nav */
+  .bottom-nav { display: block; }
+
+  /* settings */
+  .settings-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .settings-row .form-control { width: 100%; }
+  .settings-row .btn { width: 100%; text-align: center; }
+}
+
+/* ===== SMALL MOBILE (max 400px) ===== */
+@media (max-width: 400px) {
+  .stats-row { grid-template-columns: 1fr; }
+  .topbar-title { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">Loan<span>Wala</span> Admin</div>
+  <div class="nav-section">Analytics</div>
+  <div class="nav-item active" onclick="showPage('dashboard', this)">
+    <span class="icon">📊</span> Dashboard
+  </div>
+  <div class="nav-item" onclick="showPage('clicks', this)">
+    <span class="icon">🖱️</span> Click Logs
+  </div>
+  <div class="nav-section">Management</div>
+  <div class="nav-item" onclick="showPage('links', this)">
+    <span class="icon">🔗</span> Referral Links
+  </div>
+  <div class="nav-item" onclick="showPage('apps', this)">
+    <span class="icon">📱</span> Manage Apps
+  </div>
+  <div class="nav-section">System</div>
+  <div class="nav-item" onclick="showPage('settings', this)">
+    <span class="icon">⚙️</span> Settings
+  </div>
+  <div class="nav-item" onclick="window.open('loan-referral-site.html','_blank')">
+    <span class="icon">🌐</span> View Live Site
+  </div>
+  <div class="sidebar-footer">
+    <span class="status-dot"></span> Site is Live
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px">
+      <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar-title" id="pageTitle">Dashboard Overview</div>
+    </div>
+    <div class="topbar-right">
+      <select class="date-range" onchange="updateCharts(this.value)">
+        <option value="7">Last 7 Days</option>
+        <option value="30" selected>Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+      </select>
+      <button class="btn btn-primary" onclick="exportData()">⬇ Export CSV</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <div class="page active" id="page-dashboard">
+
+      <div class="stats-row">
+        <div class="stat-card" style="--c:#00d4a8">
+          <div class="stat-icon">👆</div>
+          <div class="stat-label">Total Clicks</div>
+          <div class="stat-val" id="totalClicks">2,847</div>
+          <div class="stat-sub"><span class="up">▲ 18%</span> vs last period</div>
+        </div>
+        <div class="stat-card" style="--c:#4f9bff">
+          <div class="stat-icon">📱</div>
+          <div class="stat-label">Active Apps</div>
+          <div class="stat-val" id="activeApps">6</div>
+          <div class="stat-sub">of 6 apps enabled</div>
+        </div>
+        <div class="stat-card" style="--c:#ffb830">
+          <div class="stat-icon">🔄</div>
+          <div class="stat-label">Conversion Rate</div>
+          <div class="stat-val">4.2%</div>
+          <div class="stat-sub"><span class="up">▲ 0.8%</span> vs last period</div>
+        </div>
+        <div class="stat-card" style="--c:#a78bfa">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">Est. Earnings</div>
+          <div class="stat-val">₹8,460</div>
+          <div class="stat-sub"><span class="up">▲ 22%</span> this month</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Clicks Over Time <span>Daily clicks per app</span></div>
+          <canvas id="lineChart" height="90"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Traffic by App <span>Share of clicks</span></div>
+          <canvas id="donutChart" height="160"></canvas>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>App Performance</h3>
+          <button class="btn btn-ghost" style="font-size:0.8rem;padding:6px 14px" onclick="showPage('links', document.querySelector('[onclick*=links]'))">Manage Links →</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>App</th>
+              <th>Clicks</th>
+              <th>Share</th>
+              <th>Conv. Rate</th>
+              <th>Est. Earnings</th>
+              <th>Trend</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="appTable"></tbody>
+        </table>
+      </div>
+
+      <div class="charts-row" style="grid-template-columns:1fr 1fr">
+        <div class="chart-card">
+          <div class="chart-title">Traffic Source <span>Where users come from</span></div>
+          <canvas id="sourceChart" height="120"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Device Breakdown <span>Mobile vs Desktop</span></div>
+          <canvas id="deviceChart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CLICK LOGS PAGE ===== -->
+    <div class="page" id="page-clicks">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>🖱️ Recent Click Logs</h3>
+          <input class="form-control" style="width:220px;padding:6px 12px;font-size:0.82rem" placeholder="🔍 Search by app, device..." oninput="filterLogs(this.value)">
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>App</th>
+              <th>Device</th>
+              <th>OS</th>
+              <th>Source</th>
+              <th>City (approx)</th>
+              <th>Converted</th>
+            </tr>
+          </thead>
+          <tbody id="clickLogTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== REFERRAL LINKS PAGE ===== -->
+    <div class="page" id="page-links">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div>
+          <h2 style="font-family:'Baloo 2',cursive;font-size:1.3rem">🔗 Referral Links</h2>
+          <p style="color:var(--muted);font-size:0.82rem;margin-top:4px">Add or update your referral links. Changes apply to the live site instantly.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAddApp()">+ Add New App</button>
+      </div>
+      <div class="links-grid" id="linksGrid"></div>
+    </div>
+
+    <!-- ===== MANAGE APPS PAGE ===== -->
+    <div class="page" id="page-apps">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h2 style="font-family:'Baloo 2',cursive;font-size:1.3rem">📱 App Cards</h2>
+        <button class="btn btn-primary" onclick="openAddApp()">+ Add App</button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>App</th>
+              <th>Min Loan</th>
+              <th>Max Loan</th>
+              <th>Disbursal</th>
+              <th>Referral Link</th>
+              <th>Clicks (30d)</th>
+              <th>Visible</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS PAGE ===== -->
+    <div class="page" id="page-settings">
+      <h2 style="font-family:'Baloo 2',cursive;font-size:1.3rem;margin-bottom:20px">⚙️ Settings</h2>
+
+      <div class="settings-section">
+        <h3>Site Config</h3>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Site Name</h4>
+            <p>Shown in browser tab and header</p>
+          </div>
+          <input class="form-control" value="LoanWala.in" style="width:220px">
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Google Analytics ID</h4>
+            <p>Add GA4 tracking to your site</p>
+          </div>
+          <input class="form-control" placeholder="G-XXXXXXXXXX" style="width:220px">
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Click Tracking</h4>
+            <p>Log every "Apply Now" click to dashboard</p>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Notifications</h3>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Daily Summary Email</h4>
+            <p>Get daily click & earnings report</p>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Milestone Alerts</h4>
+            <p>Alert when you hit 100, 500, 1000 clicks</p>
+          </div>
+          <div class="toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Data</h3>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Export All Data</h4>
+            <p>Download complete click logs as CSV</p>
+          </div>
+          <button class="btn btn-ghost" onclick="exportData()">⬇ Export CSV</button>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <h4>Reset Demo Data</h4>
+            <p>Clear all demo clicks and start fresh</p>
+          </div>
+          <button class="btn btn-danger" onclick="resetData()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ADD APP MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h2>➕ Add / Edit App</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group" style="grid-column:span 2">
+        <label>App Name</label>
+        <input class="form-control" id="m-name" placeholder="e.g. FatakPay">
+      </div>
+      <div class="form-group">
+        <label>Min Loan</label>
+        <input class="form-control" id="m-min" placeholder="₹500">
+      </div>
+      <div class="form-group">
+        <label>Max Loan</label>
+        <input class="form-control" id="m-max" placeholder="₹2L">
+      </div>
+      <div class="form-group">
+        <label>Disbursal Time</label>
+        <input class="form-control" id="m-time" placeholder="5 Min">
+      </div>
+      <div class="form-group">
+        <label>Icon Emoji</label>
+        <input class="form-control" id="m-icon" placeholder="⚡">
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label>Your Referral Link</label>
+        <input class="form-control" id="m-link" placeholder="https://app.fatakpay.com/register?ref=YOURCODE">
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label>Tagline</label>
+        <input class="form-control" id="m-tag" placeholder="Instant credit line — pay later">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" style="flex:1" onclick="saveApp()">💾 Save App</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const APPS = [
+  { id:1, name:'FatakPay',    icon:'⚡', color:'#ff6b35', min:'₹500',  max:'₹2L',  time:'5 Min',   link:'YOUR_FATAKPAY_REFERRAL_LINK',    tag:'Instant credit line — pay later', clicks:842, conv:5.1, visible:true },
+  { id:2, name:'TrueBalance', icon:'💙', color:'#0072ff', min:'₹1K',   max:'₹1L',  time:'Instant', link:'YOUR_TRUEBALANCE_REFERRAL_LINK',  tag:'Personal loan in 5 minutes',      clicks:631, conv:4.8, visible:true },
+  { id:3, name:'KreditBee',   icon:'🐝', color:'#a855f7', min:'₹3K',   max:'₹5L',  time:'10 Min',  link:'YOUR_KREDITBEE_REFERRAL_LINK',    tag:'Personal loan up to ₹5 Lakh',     clicks:488, conv:3.9, visible:true },
+  { id:4, name:'MoneyTap',    icon:'💚', color:'#00b894', min:'₹3K',   max:'₹5L',  time:'2 Hours', link:'YOUR_MONEYTAP_REFERRAL_LINK',     tag:'Credit line up to ₹5 Lakh',       clicks:312, conv:3.2, visible:true },
+  { id:5, name:'CASHe',       icon:'💰', color:'#e84393', min:'₹7K',   max:'₹4L',  time:'8 Min',   link:'YOUR_CASHE_REFERRAL_LINK',        tag:'AI-based salary loans',            clicks:397, conv:4.5, visible:true },
+  { id:6, name:'EarlySalary', icon:'🌅', color:'#e17055', min:'₹8K',   max:'₹5L',  time:'Same Day',link:'YOUR_EARLYSALARY_REFERRAL_LINK',  tag:'Salary advance & personal loans',  clicks:177, conv:2.8, visible:true },
+];
+
+const CITIES = ['Delhi','Mumbai','Bangalore','Hyderabad','Chennai','Pune','Jaipur','Lucknow','Kolkata','Ahmedabad'];
+const SOURCES = ['Direct','Google','Facebook','Instagram','WhatsApp'];
+const DEVICES = ['Mobile','Desktop','Tablet'];
+const OS_LIST = ['Android','iOS','Windows','Mac'];
+
+function genLogs(n) {
+  const logs = [];
+  const now = Date.now();
+  for (let i = 0; i < n; i++) {
+    const app = APPS[Math.floor(Math.random()*APPS.length)];
+    logs.push({
+      id: n-i,
+      time: new Date(now - Math.random()*30*86400000),
+      app: app.name,
+      device: DEVICES[Math.floor(Math.random()*DEVICES.length)],
+      os: OS_LIST[Math.floor(Math.random()*OS_LIST.length)],
+      source: SOURCES[Math.floor(Math.random()*SOURCES.length)],
+      city: CITIES[Math.floor(Math.random()*CITIES.length)],
+      converted: Math.random() < 0.04,
+    });
+  }
+  return logs.sort((a,b) => b.time - a.time);
+}
+
+let logs = genLogs(200);
+
+// ===== CHARTS =====
+let lineChart, donutChart, sourceChart, deviceChart;
+
+function getChartData(days) {
+  const labels = [];
+  for (let i = days-1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    labels.push(d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}));
+  }
+  return labels;
+}
+
+function initCharts() {
+  const cfg = { color:'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.08)' };
+
+  // LINE CHART
+  const labels = getChartData(30);
+  const datasets = APPS.slice(0,4).map(app => ({
+    label: app.name,
+    data: labels.map(() => Math.floor(Math.random()*40+5)),
+    borderColor: app.color,
+    backgroundColor: app.color + '18',
+    tension: 0.4,
+    fill: false,
+    pointRadius: 2,
+    borderWidth: 2,
+  }));
+
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color:'#7a8ba5', boxWidth:10, font:{size:11} } } },
+      scales: {
+        x: { grid: cfg, ticks: { color:'#7a8ba5', font:{size:10}, maxTicksLimit:8 } },
+        y: { grid: cfg, ticks: { color:'#7a8ba5', font:{size:10} } }
+      }
+    }
+  });
+
+  // DONUT
+  donutChart = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: APPS.map(a => a.name),
+      datasets: [{ data: APPS.map(a => a.clicks), backgroundColor: APPS.map(a => a.color+'cc'), borderWidth: 0 }]
+    },
+    options: {
+      cutout: '68%',
+      plugins: { legend: { position:'bottom', labels:{ color:'#7a8ba5', boxWidth:10, font:{size:11}, padding:12 } } }
+    }
+  });
+
+  // SOURCE
+  sourceChart = new Chart(document.getElementById('sourceChart'), {
+    type: 'bar',
+    data: {
+      labels: SOURCES,
+      datasets: [{ data: [38,27,18,11,6], backgroundColor: ['#00d4a8','#4f9bff','#ffb830','#a78bfa','#ff6b35'], borderRadius: 6, borderWidth: 0 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: cfg, ticks: { color:'#7a8ba5' } },
+        y: { grid: cfg, ticks: { color:'#7a8ba5', callback: v => v+'%' } }
+      }
+    }
+  });
+
+  // DEVICE
+  deviceChart = new Chart(document.getElementById('deviceChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Mobile','Desktop','Tablet'],
+      datasets: [{ data: [74,20,6], backgroundColor: ['#4f9bff','#00d4a8','#ffb830'], borderRadius: 6, borderWidth: 0 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: cfg, ticks: { color:'#7a8ba5' } },
+        y: { grid: cfg, ticks: { color:'#7a8ba5', callback: v => v+'%' } }
+      }
+    }
+  });
+
+  renderAppTable();
+}
+
+function updateCharts(days) {
+  days = parseInt(days);
+  const labels = getChartData(days);
+  lineChart.data.labels = labels;
+  lineChart.data.datasets.forEach(ds => { ds.data = labels.map(() => Math.floor(Math.random()*40+5)); });
+  lineChart.update();
+}
+
+function renderAppTable() {
+  const total = APPS.reduce((s,a) => s+a.clicks, 0);
+  document.getElementById('appTable').innerHTML = APPS.map(app => `
+    <tr>
+      <td><div class="app-pill">
+        <div class="app-dot" style="background:${app.color}22;color:${app.color}">${app.icon}</div>
+        <strong>${app.name}</strong>
+      </div></td>
+      <td>${app.clicks.toLocaleString()}</td>
+      <td>
+        <div class="bar-cell">
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${(app.clicks/total*100).toFixed(0)}%"></div></div>
+          <span style="font-size:0.78rem;color:var(--muted)">${(app.clicks/total*100).toFixed(1)}%</span>
+        </div>
+      </td>
+      <td>${app.conv}%</td>
+      <td style="color:#a78bfa;font-weight:700">₹${(app.clicks * app.conv/100 * 150).toFixed(0)}</td>
+      <td><span class="trend-up">▲ ${(Math.random()*20+2).toFixed(1)}%</span></td>
+      <td><span class="badge ${app.visible ? 'badge-active':'badge-paused'}">${app.visible?'Active':'Paused'}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ===== CLICK LOGS =====
+function renderClickLogs(data) {
+  document.getElementById('clickLogTable').innerHTML = data.slice(0,60).map((l,i) => `
+    <tr>
+      <td style="color:var(--muted);font-size:0.75rem">${l.id}</td>
+      <td style="color:var(--muted);font-size:0.78rem">${l.time.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
+      <td><strong>${l.app}</strong></td>
+      <td style="font-size:0.8rem">${l.device}</td>
+      <td style="font-size:0.8rem;color:var(--muted)">${l.os}</td>
+      <td><span class="click-source">${l.source}</span></td>
+      <td style="font-size:0.8rem;color:var(--muted)">${l.city}</td>
+      <td>${l.converted ? '<span style="color:#48bb78;font-weight:700">✓ Yes</span>' : '<span style="color:var(--muted)">—</span>'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterLogs(q) {
+  q = q.toLowerCase();
+  renderClickLogs(q ? logs.filter(l => l.app.toLowerCase().includes(q) || l.device.toLowerCase().includes(q) || l.source.toLowerCase().includes(q)) : logs);
+}
+
+// ===== LINKS PAGE =====
+function renderLinks() {
+  document.getElementById('linksGrid').innerHTML = APPS.map(app => `
+    <div class="link-card">
+      <div class="link-card-top">
+        <div class="link-app-info">
+          <div class="link-icon" style="background:${app.color}22;color:${app.color}">${app.icon}</div>
+          <div>
+            <div class="link-app-name">${app.name}</div>
+            <div class="link-app-sub">${app.tag}</div>
+          </div>
+        </div>
+        <div class="toggle-wrap">
+          <div class="toggle ${app.visible?'on':''}" onclick="toggleApp(${app.id}, this)"></div>
+        </div>
+      </div>
+      <div class="link-input-wrap">
+        <label>Your Referral Link</label>
+        <input class="link-input" id="link-${app.id}" value="${app.link}" placeholder="Paste your referral URL here..." oninput="APPS.find(a=>a.id===${app.id}).link = this.value">
+        <button class="copy-btn" onclick="copyLink(${app.id})" title="Copy">📋</button>
+      </div>
+      <div class="link-stats">
+        <div class="link-stat"><div class="link-stat-val">${app.clicks}</div><div class="link-stat-key">Clicks (30d)</div></div>
+        <div class="link-stat"><div class="link-stat-val">${app.conv}%</div><div class="link-stat-key">Conv. Rate</div></div>
+        <div class="link-stat"><div class="link-stat-val">₹${(app.clicks*app.conv/100*150).toFixed(0)}</div><div class="link-stat-key">Est. Earned</div></div>
+      </div>
+      <div class="link-actions">
+        <button class="btn btn-primary" onclick="saveLink(${app.id})">💾 Save Link</button>
+        <button class="btn btn-ghost" onclick="testLink(${app.id})">🔗 Test</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveLink(id) {
+  const app = APPS.find(a => a.id === id);
+  app.link = document.getElementById('link-'+id).value;
+  showToast(`✅ ${app.name} link saved!`);
+}
+
+function copyLink(id) {
+  const val = document.getElementById('link-'+id).value;
+  navigator.clipboard.writeText(val).then(() => showToast('📋 Copied to clipboard!'));
+}
+
+function testLink(id) {
+  const app = APPS.find(a => a.id === id);
+  if (app.link.startsWith('YOUR_') || !app.link.startsWith('http')) {
+    showToast('⚠️ Add a real URL first!');
+  } else {
+    window.open(app.link, '_blank');
+  }
+}
+
+function toggleApp(id, el) {
+  el.classList.toggle('on');
+  const app = APPS.find(a => a.id === id);
+  app.visible = el.classList.contains('on');
+  showToast(`${app.visible ? '✅ Enabled' : '⏸ Paused'}: ${app.name}`);
+}
+
+// ===== APPS TABLE =====
+function renderAppsTable() {
+  document.getElementById('appsTable').innerHTML = APPS.map(app => `
+    <tr>
+      <td><div class="app-pill">
+        <div class="app-dot" style="background:${app.color}22;color:${app.color}">${app.icon}</div>
+        <strong>${app.name}</strong>
+      </div></td>
+      <td>${app.min}</td>
+      <td>${app.max}</td>
+      <td>${app.time}</td>
+      <td style="font-family:monospace;font-size:0.75rem;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${app.link}</td>
+      <td><strong style="color:var(--accent)">${app.clicks}</strong></td>
+      <td><span class="badge ${app.visible?'badge-active':'badge-paused'}">${app.visible?'Active':'Paused'}</span></td>
+      <td>
+        <button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px;margin-right:4px" onclick="editApp(${app.id})">✏️ Edit</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ===== MODAL =====
+let editingId = null;
+function openAddApp() {
+  editingId = null;
+  ['name','min','max','time','link','icon','tag'].forEach(f => document.getElementById('m-'+f).value = '');
+  document.getElementById('addModal').classList.add('open');
+}
+function editApp(id) {
+  const app = APPS.find(a => a.id === id);
+  editingId = id;
+  document.getElementById('m-name').value = app.name;
+  document.getElementById('m-min').value = app.min;
+  document.getElementById('m-max').value = app.max;
+  document.getElementById('m-time').value = app.time;
+  document.getElementById('m-link').value = app.link;
+  document.getElementById('m-icon').value = app.icon;
+  document.getElementById('m-tag').value = app.tag;
+  document.getElementById('addModal').classList.add('open');
+  showPage('apps', document.querySelector('[onclick*=apps]'));
+}
+function closeModal() { document.getElementById('addModal').classList.remove('open'); }
+function saveApp() {
+  const name = document.getElementById('m-name').value.trim();
+  if (!name) { showToast('⚠️ App name is required'); return; }
+  if (editingId) {
+    const app = APPS.find(a => a.id === editingId);
+    app.name = name; app.min = document.getElementById('m-min').value;
+    app.max = document.getElementById('m-max').value; app.time = document.getElementById('m-time').value;
+    app.link = document.getElementById('m-link').value; app.icon = document.getElementById('m-icon').value || '💳';
+    app.tag = document.getElementById('m-tag').value;
+    showToast('✅ App updated!');
+  } else {
+    APPS.push({ id: Date.now(), name, min: document.getElementById('m-min').value, max: document.getElementById('m-max').value,
+      time: document.getElementById('m-time').value, link: document.getElementById('m-link').value,
+      icon: document.getElementById('m-icon').value || '💳', color: '#'+Math.floor(Math.random()*0x888888+0x444444).toString(16),
+      tag: document.getElementById('m-tag').value, clicks: 0, conv: 0, visible: true });
+    showToast('✅ New app added!');
+  }
+  closeModal();
+  renderAppsTable();
+  renderLinks();
+}
+
+// ===== UTILS =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function exportData() {
+  const csv = ['App,Clicks,Conv Rate,Est Earnings',...APPS.map(a => `${a.name},${a.clicks},${a.conv}%,₹${(a.clicks*a.conv/100*150).toFixed(0)}`)].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = 'loanwala-analytics.csv';
+  a.click();
+  showToast('⬇ CSV downloaded!');
+}
+
+function resetData() {
+  if (confirm('Reset all demo data?')) { logs = genLogs(200); showToast('🔄 Data reset!'); }
+}
+
+// SIDEBAR TOGGLE (mobile)
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// BOTTOM NAV SYNC
+function setBottomNav(id) {
+  document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('bn-'+id);
+  if (el) el.classList.add('active');
+  closeSidebar();
+}
+
+// Override showPage to also close sidebar on mobile
+const _origShowPage = showPage;
+
+// ===== NAV =====
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el && el.classList && el.classList.contains('nav-item')) el.classList.add('active');
+  const titles = { dashboard:'Dashboard Overview', clicks:'Click Logs', links:'Referral Links', apps:'Manage Apps', settings:'Settings' };
+  document.getElementById('pageTitle').textContent = titles[id] || '';
+  if (id === 'links') renderLinks();
+  if (id === 'apps') renderAppsTable();
+  if (id === 'clicks') renderClickLogs(logs);
+  closeSidebar();
+}
+
+// INIT
+initCharts();
+</script>
+<!-- BOTTOM NAV (mobile) -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-items">
+    <div class="bottom-nav-item active" id="bn-dashboard" onclick="showPage('dashboard', this); setBottomNav('dashboard')">
+      <span class="icon">📊</span>Stats
+    </div>
+    <div class="bottom-nav-item" id="bn-clicks" onclick="showPage('clicks', this); setBottomNav('clicks')">
+      <span class="icon">🖱️</span>Clicks
+    </div>
+    <div class="bottom-nav-item" id="bn-links" onclick="showPage('links', this); setBottomNav('links')">
+      <span class="icon">🔗</span>Links
+    </div>
+    <div class="bottom-nav-item" id="bn-apps" onclick="showPage('apps', this); setBottomNav('apps')">
+      <span class="icon">📱</span>Apps
+    </div>
+    <div class="bottom-nav-item" id="bn-settings" onclick="showPage('settings', this); setBottomNav('settings')">
+      <span class="icon">⚙️</span>Settings
+    </div>
+  </div>
+</nav>
+
+</body>
+</html>
